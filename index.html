@@ -230,6 +230,7 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);display:flex;min
 .nw_{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;
   background:var(--br-l);color:var(--br-d)}
 .cohb{display:inline-flex;gap:5px;flex-wrap:wrap}
+.pnft{font-size:11.5px;color:var(--mut2);font-weight:600;margin:12px 0 2px;line-height:1.5}
 .dot2{width:8px;height:8px;border-radius:3px;display:inline-block;margin-right:7px;flex-shrink:0}
 .tpn th.stk,.tpn td.stk{min-width:120px;max-width:360px}
 .tpn td .nmf{max-width:320px}
@@ -744,21 +745,6 @@ canvas{max-width:100%}
       <div class="dp" id="dp-pn"></div>
     </div>
     <div class="g4" id="k-pn"></div>
-    <div class="r2">
-      <div class="cd">
-        <div class="ch"><span class="ct_" id="pnAt">Venta por mes y punto de venta</span>
-          <span class="cbg" id="bg-pnA"></span></div>
-        <div class="lg" id="lgPnA"></div>
-        <div style="height:272px"><canvas id="cPnA"></canvas></div>
-      </div>
-      <div class="col2">
-        <div class="cd">
-          <div class="ch"><span class="ct_">Curva de lanzamiento</span>
-            <span class="cbg" id="bg-pnB"></span></div>
-          <div class="cvw"><canvas id="cPnB"></canvas></div>
-        </div>
-      </div>
-    </div>
     <div class="cd">
       <div class="ch">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -789,7 +775,7 @@ canvas{max-width:100%}
           <button class="tbtn" onclick="exportPN()">CSV</button>
         </div>
       </div>
-      <div class="nt" id="ntPN"></div>
+      <div class="pnft" id="ntPN"></div>
       <div class="tw" id="twPN"></div>
       <div id="capMsgPN" style="font-size:12px;color:var(--war-tx);margin-top:8px"></div>
     </div>
@@ -4047,7 +4033,6 @@ function bPN(){
   pnCompute();pnSort();
   var C=PNCUR,cols=pnCols(),isMk=PNVIEW==="mk",hasSt=PNVIEW==="pdv";
   el("p-pn").textContent=fmtN(C.nsk)+" referencias nuevas";
-  el("pnAt").textContent=(PNMET==="q"?"Unidades":"Venta")+" por mes y punto de venta";
 
   /* camadas */
   el("pnCoh").innerHTML='<span class="cohb">'
@@ -4071,62 +4056,9 @@ function bPN(){
     +kpi("c4",IC.warn,"Referencias apagadas",fmtN(C.apag),
        tasa===null?"sin base de comparación":tasa+"% de las "+fmtN(C.eleg)+" con recorrido");
 
-  el("ntPN").innerHTML='La lista de lanzamientos sale del archivo de <b>fecha de creación</b> ('
-    +fmtN(PNSK.length)+' referencias, '+pnLbl(PNT0)+' – '+pnLbl(PNCOHS[PNCOHS.length-1])+'). '
-    +'La venta viene de la base del tablero, así que se actualiza con cada corte. '
-    +'Esta vista <b>ignora el filtro de meses</b> del panel —la curva necesita la historia completa— '
-    +'pero sí respeta tienda, canal, categoría, marca y proveedor. '
-    +'<b>Apagada</b> = sin venta en los dos últimos meses, contando solo las que llevan al menos un mes de recorrido.';
-
-  /* ---- gráfica de barras apiladas por tienda ---- */
-  var labs=cols.map(function(c,i){return PNAXIS==="cal"?c:"M"+i;});
-  var ds=[],leg="";
-  for(var s=0;s<NS;s++){
-    if(!okStore[s])continue;
-    var arr=Array.prototype.slice.call(C.bySt[s]);
-    if(!arr.some(function(x){return x!==0;}))continue;
-    var col=stC(D.stores[s]);
-    ds.push({label:D.stores[s],data:arr,backgroundColor:col,borderRadius:5,maxBarThickness:40});
-    leg+='<div class="lgi"><span class="lgd" style="background:'+col+'"></span>'+esc(D.stores[s])+'</div>';
-  }
-  el("lgPnA").innerHTML=leg;
-  el("bg-pnA").textContent=PNMET==="q"?"unidades":"venta neta";
-  kill("cPnA");
-  CH.cPnA=new Chart(el("cPnA"),{type:"bar",
-    data:{labels:cols,datasets:ds},
-    options:Object.assign(baseOpts(),{
-      plugins:{legend:{display:false},
-        tooltip:{backgroundColor:TIP,titleColor:TIPTX,bodyColor:TIPTX,padding:11,cornerRadius:13,
-          callbacks:{label:function(c){return " "+c.dataset.label+": "+pnFmt(c.parsed.y);},
-            footer:function(it){return "Total "+pnFmt(it.reduce(function(a,b){return a+b.parsed.y;},0));}}}},
-      scales:{x:Object.assign(axX(),{stacked:true}),
-        y:{stacked:true,beginAtZero:true,border:{display:false},grid:{color:GRID,drawTicks:false},
-          ticks:{color:TICK,font:{size:10.5},padding:6,maxTicksLimit:5,
-            callback:function(v){return PNMET==="q"?fmtN(v):fmt(v);}}}}})});
-
-  /* ---- curva de lanzamiento ---- */
-  var cx=[],cy=[],cn=[];
-  for(var m=0;m<PNNC;m++){
-    if(!C.curva.cnt[m])continue;
-    cx.push("M"+m);cy.push(C.curva.sum[m]/C.curva.cnt[m]);cn.push(C.curva.cnt[m]);
-  }
-  el("bg-pnB").textContent=(PNMET==="q"?"uds":"$")+" por referencia";
-  kill("cPnB");
-  CH.cPnB=new Chart(el("cPnB"),{type:"line",
-    data:{labels:cx,datasets:[{data:cy,borderColor:"#EC6412",backgroundColor:"rgba(236,100,18,.12)",
-      borderWidth:2.4,fill:true,tension:.3,pointRadius:3.6,pointBackgroundColor:"#EC6412",
-      pointBorderColor:"#fff",pointBorderWidth:1.8}]},
-    options:Object.assign(baseOpts(),{
-      plugins:{legend:{display:false},
-        tooltip:{backgroundColor:TIP,titleColor:TIPTX,bodyColor:TIPTX,padding:11,cornerRadius:13,
-          displayColors:false,
-          callbacks:{title:function(it){return "Mes "+it[0].dataIndex+" desde el lanzamiento";},
-            label:function(c){return " "+pnFmt(c.parsed.y)+" por referencia";},
-            afterLabel:function(c){return " "+fmtN(cn[c.dataIndex])+" referencias con ese mes";}}}},
-      scales:{x:axX(),
-        y:{beginAtZero:true,border:{display:false},grid:{color:GRID,drawTicks:false},
-          ticks:{color:TICK,font:{size:10.5},padding:6,maxTicksLimit:4,
-            callback:function(v){return PNMET==="q"?fmtN(v):fmt(v);}}}}})});
+  el("ntPN").innerHTML=fmtN(PNSK.length)+' lanzamientos ('+pnLbl(PNT0)+' – '
+    +pnLbl(PNCOHS[PNCOHS.length-1])+') · ignora el filtro de meses, respeta tienda, canal, '
+    +'categoría, marca y proveedor · apagada = sin venta en los dos últimos meses';
 
   /* ---- tabla ---- */
   var vals=[];
