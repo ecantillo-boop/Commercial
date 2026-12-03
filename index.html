@@ -153,6 +153,12 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);display:flex;min
 .r1{margin-bottom:14px}
 
 .r2{display:grid;grid-template-columns:1.32fr 1fr;gap:14px;margin-bottom:14px;align-items:stretch}
+/* columna derecha: las tarjetas se reparten el alto de la izquierda */
+.col2{display:flex;flex-direction:column;gap:14px;min-width:0}
+.col2>.cd{margin-bottom:0}
+.col2>.cd:last-child{flex:1;display:flex;flex-direction:column}
+.cvw{flex:1;min-height:200px;position:relative}
+.r2>.cd{margin-bottom:0}
 .r2h{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
 .rpro{display:grid;grid-template-columns:1.85fr 1fr;gap:14px;margin-bottom:14px;align-items:start}
@@ -201,6 +207,15 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);display:flex;min
 .tb th.r{text-align:right}.tb th.c{text-align:center}
 .tb td{padding:10px 9px;font-size:13px;border-top:1px solid var(--brd);vertical-align:middle;font-weight:600}
 .tb thead th{border-bottom:1px solid var(--brd2)}
+/* encabezados ordenables: clic ordena de mayor a menor, segundo clic invierte */
+.tb th.so{cursor:pointer;user-select:none;transition:color .12s}
+.tb th.so:hover{color:var(--br)}
+.tb th.so .ar{font-style:normal;font-size:9px;margin-left:4px;opacity:.35;letter-spacing:0}
+.tb th.so:hover .ar{opacity:.7}
+.tb th.so.on{color:var(--br)}
+.tb th.so.on .ar{opacity:1;color:var(--br)}
+.tcat thead th.so.on,.tb thead th.so.on{box-shadow:inset 0 -2px 0 var(--br)}
+.tprv thead th{position:sticky;top:0;background:var(--sur);z-index:3;padding-top:9px}
 .mo{font-variant-numeric:tabular-nums}.tr{text-align:right}.tc_{text-align:center}
 .tm{color:var(--mut)}.tacc{color:var(--txt)}
 td.nm{max-width:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -456,17 +471,15 @@ canvas{max-width:100%}
               <div class="dc"><div class="dcv" id="dcCanal"></div><div class="dcl">Venta neta</div></div></div>
             <div id="tCanal"></div>
           </div>
-      <div class="cd"><div class="ch"><span class="ct_">Pérdida por mes</span>
-        <span class="cbg" id="bg-prdres"></span></div>
-        <div class="lg" id="lgPrdRes"></div>
-        <div style="height:236px"><canvas id="cPrdRes"></canvas></div>
-      </div>
         </div>
-  
-
+        <div class="cd">
+          <div class="ch"><span class="ct_">Pérdida por mes</span>
+            <span class="cbg" id="bg-prdres"></span></div>
+          <div class="lg" id="lgPrdRes"></div>
+          <div class="cvw"><canvas id="cPrdRes"></canvas></div>
+        </div>
       </div>
     </div>
-    
     <div class="r2h">
       
     </div>
@@ -690,19 +703,12 @@ canvas{max-width:100%}
       <div class="cd">
         <div class="ch">
           <input class="inp" id="qPrv" placeholder="Buscar proveedor..." oninput="bPrv()" style="flex:1;min-width:170px">
-          <select class="sel" id="ordPrv" onchange="bPrv()">
-            <option value="v">Venta (mayor)</option>
-            <option value="g">Crecimiento (mayor)</option>
-            <option value="gl">Crecimiento (menor)</option>
-            <option value="mg">Margen (mayor)</option>
-            <option value="mgl">Margen (menor)</option>
-            <option value="p">Pérdida (mayor)</option>
-          </select>
           <span class="cbg" id="cntPrv"></span>
         </div>
-        <div class="scr" style="max-height:620px"><table class="tb">
-          <thead><tr><th>#</th><th>Proveedor</th><th class="r">Venta</th><th class="r">vs 2025</th>
-          <th class="r">Margen</th><th class="r">Pérdida</th><th class="c">Marcas</th><th class="c">Refs</th></tr></thead>
+        <div class="nt" style="margin:0 0 11px">Clic en cualquier columna para ordenar: el primer clic va de
+          mayor a menor y el segundo invierte.</div>
+        <div class="scr" style="max-height:620px"><table class="tb tprv">
+          <thead id="thPrv"></thead>
           <tbody id="tbPrv"></tbody></table></div>
       </div>
       <div id="fichaPrv"></div>
@@ -2381,6 +2387,55 @@ function idxSort(arr,n,asc){
   return n?o.slice(0,n):o;
 }
 
+/* ===================== ORDEN POR CLIC EN EL ENCABEZADO =====================
+   Cada tabla guarda en SORT su columna activa y el sentido. El primer clic
+   ordena de mayor a menor (de la A a la Z en las columnas de texto) y el
+   segundo invierte. En las tablas de árbol el orden se aplica a todos los
+   niveles, no solo al primero, para que al abrir un proveedor sus marcas
+   queden ordenadas igual. */
+var SORT={};
+function sortOn(t,c){var s=SORT[t];return !!s&&s.c===c;}
+function sortDir(t){var s=SORT[t];return s?s.d:-1;}
+/* devuelve el <th> ya con la flecha y el clic montados */
+function thS(t,c,lbl,cls){
+  var on=sortOn(t,c);
+  return '<th class="'+(cls||"")+' so'+(on?" on":"")+'" onclick="setSort(\''+t+'\',\''+c+'\')"'
+    +' title="Ordenar por '+String(lbl).replace(/<[^>]*>/g,"").replace(/"/g,"")+'">'
+    +lbl+'<i class="ar">'+(on?(sortDir(t)<0?"▼":"▲"):"⇅")+'</i></th>';
+}
+var SORTFN={};               /* tabla -> función que la vuelve a pintar */
+function setSort(t,c){
+  var s=SORT[t];
+  if(s&&s.c===c)s.d=-s.d;
+  else SORT[t]={c:c,d:(c==="nm"?1:-1)};   /* el texto arranca de la A a la Z */
+  if(SORTFN[t])SORTFN[t]();
+}
+function cmpBy(f,d){
+  return function(a,b){
+    var x=f(a),y=f(b);
+    if(typeof x==="string"||typeof y==="string"){
+      x=(x===null||x===undefined)?"":""+x; y=(y===null||y===undefined)?"":""+y;
+      return d*x.localeCompare(y,"es");
+    }
+    /* los valores sin dato ("nuevo", "—") se van siempre al final, suba o baje */
+    var nx=(x===null||x===undefined||x!==x),ny=(y===null||y===undefined||y!==y);
+    if(nx||ny)return nx&&ny?0:(nx?1:-1);
+    return d<0?y-x:x-y;
+  };
+}
+/* ordena el árbol completo, nivel por nivel */
+function sortNodes(nodes,f,d){
+  if(!nodes||!nodes.length)return;
+  nodes.sort(cmpBy(f,d));
+  for(var i=0;i<nodes.length;i++)if(nodes[i].kids&&nodes[i].kids.length)sortNodes(nodes[i].kids,f,d);
+}
+/* los árboles comparten la misma forma: columna "nm", columnas indexadas
+   "c<i>" y la columna "tot". getter(c) resuelve cuál valor leer. */
+function sortTree(t,nodes,getter,def){
+  var s=SORT[t]||{c:def,d:-1};
+  sortNodes(nodes,getter(s.c),s.d);
+}
+
 /* -------- CATEGORIAS: arbol jerarquico configurable -------- */
 var MET="q";                 // q=unidades, v=venta neta, m=margen %
 var OPEN={};                 // rutas expandidas
@@ -2548,9 +2603,16 @@ function renderTree(){
     prov:["proveedor","proveedores"],ref:["referencia","referencias"],tienda:["tienda","tiendas"],
     canal:["canal","canales"],tipo:["tipo de canal","tipos de canal"]};
   el("p-cat").textContent=fmtN(TREE.length)+" "+pl[ACTIVE[0]][TREE.length===1?0:1];
-  var h='<table class="tb tcat"><thead><tr><th class="stk">'+esc(dims.join(" › "))+' · '+mlabel+'</th>';
-  PSEL.forEach(function(p){h+='<th class="r'+(p===PARTIAL?" par":"")+'">'+perLbl(D.periods[p])+(p===PARTIAL?" <span style=\"font-size:8px\">parcial</span>":"")+'</th>';});
-  h+='<th class="r">Total</th><th class="r">Part.</th></tr></thead><tbody>';
+  SORTFN.cat=renderTree;
+  sortTree("cat",TREE,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c!=="tot"){var i=+c.slice(1);if(i<PSEL.length)return function(n){return mval(n,PSEL[i]);};}
+    return function(n){return mtot(n);};
+  },"tot");
+  var h='<table class="tb tcat"><thead><tr>'
+    +thS("cat","nm",esc(dims.join(" › "))+' · '+mlabel,"stk");
+  PSEL.forEach(function(p,i){h+=thS("cat","c"+i,perLbl(D.periods[p])+(p===PARTIAL?" <span style=\"font-size:8px\">parcial</span>":""),"r"+(p===PARTIAL?" par":""));});
+  h+=thS("cat","tot","Total","r")+'<th class="r">Part.</th></tr></thead><tbody>';
   var tot=TREE.reduce(function(s,n){return s+(MET==="q"?n.tq:n.tv);},0);
   var rows=[],capped=false;
   (function walk(nodes,path,depth){
@@ -2794,9 +2856,16 @@ function renderITree(){
   var pl={cat:["categoría","categorías"],sub:["subcategoría","subcategorías"],marca:["marca","marcas"],
           prov:["proveedor","proveedores"],ref:["referencia","referencias"]};
   el("p-inv").textContent=fmtN(ITREE.length)+" "+pl[IACTIVE[0]][ITREE.length===1?0:1];
-  var h='<table class="tb tcat"><thead><tr><th class="stk">'+esc(dims.join(" › "))+' · '+ml+'</th>';
-  SSEL.forEach(function(s){h+='<th class="r">'+esc(D.stores[s])+'</th>';});
-  h+='<th class="r">Total</th><th class="r">Part.</th></tr></thead><tbody>';
+  SORTFN.inv=renderITree;
+  sortTree("inv",ITREE,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c!=="tot"){var i=+c.slice(1);if(i<SSEL.length)return function(n){return ival(n,SSEL[i]);};}
+    return function(n){return itot(n);};
+  },"tot");
+  var h='<table class="tb tcat"><thead><tr>'
+    +thS("inv","nm",esc(dims.join(" › "))+' · '+ml,"stk");
+  SSEL.forEach(function(s,i){h+=thS("inv","c"+i,esc(D.stores[s]),"r");});
+  h+=thS("inv","tot","Total","r")+'<th class="r">Part.</th></tr></thead><tbody>';
   var tot=ITREE.reduce(function(a,n){return a+(IMET==="u"?n.tsu:n.tst);},0);
   var rows=[],capped=false;
   (function walk(nodes,path,depth){
@@ -2994,9 +3063,16 @@ function renderCTree(){
     prov:["proveedor","proveedores"],ref:["referencia","referencias"],tienda:["tienda","tiendas"],
     canal:["canal","canales"],tipo:["tipo de canal","tipos de canal"]};
   el("p-cmp").textContent=fmtN(CTREE.length)+" "+plc[CACTIVE[0]][CTREE.length===1?0:1];
-  var h='<table class="tb tcat tcmp"><thead><tr><th class="stk">'+esc(dims.join(" › "))+' · '+ml+'</th>';
-  PSEL.forEach(function(p){h+='<th class="r'+(p===PARTIAL?" par":"")+'">'+MES[D.meses[p]]+'</th>';});
-  h+='<th class="r">Total</th></tr></thead><tbody>';
+  SORTFN.cmp=renderCTree;
+  sortTree("cmp",CTREE,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c!=="tot"){var i=+c.slice(1);if(i<PSEL.length)return function(n){return cval(n,PSEL[i],1);};}
+    return function(n){return ctot(n,1);};
+  },"tot");
+  var h='<table class="tb tcat tcmp"><thead><tr>'
+    +thS("cmp","nm",esc(dims.join(" › "))+' · '+ml,"stk");
+  PSEL.forEach(function(p,i){h+=thS("cmp","c"+i,MES[D.meses[p]],"r"+(p===PARTIAL?" par":""));});
+  h+=thS("cmp","tot","Total","r")+'</tr></thead><tbody>';
   var rows=[],capped=false;
   (function walk(nodes,path,depth){
     for(var x=0;x<nodes.length;x++){
@@ -3179,9 +3255,17 @@ function renderOTree(){
   var pl={cat:["categoría","categorías"],sub:["subcategoría","subcategorías"],marca:["marca","marcas"],
           prov:["proveedor","proveedores"],ref:["referencia","referencias"]};
   el("p-por").textContent=fmtN(OTREE.length)+" "+pl[OACTIVE[0]][OTREE.length===1?0:1];
-  var h='<table class="tb tcat"><thead><tr><th class="stk">'+esc(dims.join(" › "))+' · '+ml+'</th>';
-  SS.forEach(function(s){h+='<th class="r">'+esc(D.stores[s])+'</th>';});
-  h+='<th class="r">SKUs</th><th class="r">Venta YTD</th></tr></thead><tbody>';
+  SORTFN.por=renderOTree;
+  sortTree("por",OTREE,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c==="nsk")return function(n){return n.nsk;};
+    if(c!=="tv"){var i=+c.slice(1);if(i<SS.length)return function(n){return OMET==="s"?n.st[SS[i]]:n.v[SS[i]];};}
+    return function(n){return n.tv;};
+  },"tv");
+  var h='<table class="tb tcat"><thead><tr>'
+    +thS("por","nm",esc(dims.join(" › "))+' · '+ml,"stk");
+  SS.forEach(function(s,i){h+=(OMET==="e"?'<th class="r">'+esc(D.stores[s])+'</th>':thS("por","c"+i,esc(D.stores[s]),"r"));});
+  h+=thS("por","nsk","SKUs","r")+thS("por","tv","Venta YTD","r")+'</tr></thead><tbody>';
   var rows=[],capped=false;
   (function walk(nodes,path,depth){
     for(var x=0;x<nodes.length;x++){
@@ -3410,9 +3494,20 @@ function renderWTree(){
   var pl={cat:["categoría","categorías"],sub:["subcategoría","subcategorías"],marca:["marca","marcas"],
           prov:["proveedor","proveedores"],ref:["referencia","referencias"]};
   el("p-prd").textContent=fmtN(WTREE.length)+" "+pl[WACTIVE[0]][WTREE.length===1?0:1];
-  var h='<table class="tb tcat"><thead><tr><th class="stk">'+esc(dims.join(" › "))+' · '+ml+'</th>'
-    +'<th class="r">Pérdida</th><th class="r">Unidades</th><th class="r">Venta</th>'
-    +'<th class="r">% s/venta</th><th class="r">Margen</th><th class="r">Margen neto</th>'
+  SORTFN.prd=renderWTree;
+  sortTree("prd",WTREE,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c==="q")return function(n){return n.q;};
+    if(c==="v")return function(n){return n.v;};
+    if(c==="rt")return function(n){return n.v>0?n.p/n.v*100:null;};
+    if(c==="mg")return function(n){return n.v>0?mgOf(n.v,n.c)*100:null;};
+    if(c==="mn")return function(n){return diag(n)[1];};
+    return function(n){return n.p;};
+  },"p");
+  var h='<table class="tb tcat"><thead><tr>'
+    +thS("prd","nm",esc(dims.join(" › "))+' · '+ml,"stk")
+    +thS("prd","p","Pérdida","r")+thS("prd","q","Unidades","r")+thS("prd","v","Venta","r")
+    +thS("prd","rt","% s/venta","r")+thS("prd","mg","Margen","r")+thS("prd","mn","Margen neto","r")
     +'<th class="r">Diagnóstico</th></tr></thead><tbody>';
   var rows=[],capped=false;
   (function walk(nodes,path,depth){
@@ -3586,7 +3681,9 @@ function bExp(){
 /* ===================== PROVEEDOR ===================== */
 var selPrv=null;
 function bPrv(){
-  var q=(el("qPrv").value||"").toLowerCase().trim(),key=el("ordPrv").value;
+  SORTFN.prv=bPrv;
+  var q=(el("qPrv").value||"").toLowerCase().trim();
+  var sp=SORT.prv||(SORT.prv={c:"v",d:-1});
   aggPerd();
   var nmk=new Int32Array(NPV),nsk=new Int32Array(NPV),pp=new Float64Array(NPV);
   var pv5=new Float64Array(NPV);   /* venta del año anterior por proveedor */
@@ -3603,14 +3700,21 @@ function bPrv(){
     if(q&&D.provs[i].toLowerCase().indexOf(q)<0)continue;
     o.push(i);
   }
-  o.sort(function(a,b){
-    if(key==="v")return A.pvv[b]-A.pvv[a];
-    if(key==="p")return pp[b]-pp[a];
-    if(key==="mg")return mgOf(A.pvv[b],A.pvc[b])-mgOf(A.pvv[a],A.pvc[a]);
-    if(key==="mgl")return mgOf(A.pvv[a],A.pvc[a])-mgOf(A.pvv[b],A.pvc[b]);
-    var ga=pv5[a]>0?A.pvv[a]/pv5[a]:0,gb=pv5[b]>0?A.pvv[b]/pv5[b]:0;
-    return key==="g"?gb-ga:ga-gb;
-  });
+  /* el orden lo fija el encabezado: columna en sp.c, sentido en sp.d */
+  var getPrv={
+    nm: function(i){return D.provs[i];},
+    v:  function(i){return A.pvv[i];},
+    g:  function(i){return pv5[i]>0?A.pvv[i]/pv5[i]-1:null;},
+    mg: function(i){return A.pvv[i]>0?mgOf(A.pvv[i],A.pvc[i]):null;},
+    p:  function(i){return pp[i];},
+    mk: function(i){return nmk[i];},
+    rf: function(i){return nsk[i];}
+  }[sp.c]||function(i){return A.pvv[i];};
+  o.sort(cmpBy(getPrv,sp.d));
+  el("thPrv").innerHTML='<tr><th>#</th>'
+    +thS("prv","nm","Proveedor")+thS("prv","v","Venta","r")+thS("prv","g","vs "+YPREV,"r")
+    +thS("prv","mg","Margen","r")+thS("prv","p","Pérdida","r")
+    +thS("prv","mk","Marcas","c")+thS("prv","rf","Refs","c")+'</tr>';
   el("cntPrv").textContent=fmtN(o.length)+" proveedores";
   el("p-prv").textContent=fmtN(o.length)+" proveedores";
   var h="",lim=Math.min(o.length,300);
@@ -3820,9 +3924,16 @@ function renderYTree(){
   var esMes=YMET!=="c";
   var cols=esMes?MES12:["T1","T2","T3","T4"];
   var ml=YMET==="v"?"presupuesto de venta":YMET==="u"?"unidades":"compra al costo";
-  var h='<table class="tb tcat"><thead><tr><th class="stk">'+esc(dims.join(" › "))+' · '+ml+'</th>';
-  cols.forEach(function(c){h+='<th class="r">'+c+'</th>';});
-  h+='<th class="r">Total</th><th class="r">Part.</th></tr></thead><tbody>';
+  SORTFN.ppt=renderYTree;
+  sortTree("ppt",YTREE,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c!=="tot"){var i=+c.slice(1);if(i<cols.length)return function(n){return val(n,i);};}
+    return function(n){return tot(n);};
+  },"tot");
+  var h='<table class="tb tcat"><thead><tr>'
+    +thS("ppt","nm",esc(dims.join(" › "))+' · '+ml,"stk");
+  cols.forEach(function(c,i){h+=thS("ppt","c"+i,c,"r");});
+  h+=thS("ppt","tot","Total","r")+'<th class="r">Part.</th></tr></thead><tbody>';
   function val(n,i){return YMET==="v"?n.v[i]:YMET==="u"?n.u[i]:n.q[i];}
   function tot(n){return YMET==="v"?n.tv:YMET==="u"?n.tu:n.tq;}
   function f(x){return YMET==="u"?(x>0?fmtN(x):"—"):(x>0?fmtM(x):"—");}
