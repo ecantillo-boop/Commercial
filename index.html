@@ -100,6 +100,18 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);display:flex;min
   border:1px solid var(--brd);border-radius:14px;box-shadow:var(--sh);
   padding:7px;max-height:290px;overflow-y:auto;z-index:50}
 .msd-drop.open{display:block}
+.msd-head{display:flex;align-items:center;gap:6px;padding:2px 2px 8px;margin-bottom:6px;
+  border-bottom:1px solid var(--brd)}
+.msd-mode{display:inline-flex;background:var(--sur2);border-radius:999px;padding:2px;gap:2px}
+.msd-mode button{border:none;background:transparent;border-radius:999px;padding:4px 9px;font:inherit;
+  font-size:10.5px;font-weight:800;color:var(--mut);cursor:pointer;letter-spacing:0;transition:.12s;
+  white-space:nowrap;line-height:1.4}
+.msd-mode button.on{background:var(--br);color:#fff}
+.msd-mode button.on.ex{background:var(--neg)}
+.msd-clr{margin-left:auto;font-size:11px;white-space:nowrap;font-weight:700;color:var(--mut2);cursor:pointer;padding:4px 6px}
+.msd-clr:hover{color:var(--br)}
+.msd-drop.ex .msd-item input{accent-color:var(--neg)}
+.msd-btn.act.ex{border-color:var(--neg);background:var(--neg-l,#F8E3DC);color:var(--neg)}
 .msd-search{width:100%;background:var(--sur2);border:none;border-radius:10px;padding:7px 11px;
   font-size:12px;font-family:var(--f);color:var(--txt);margin-bottom:5px}
 .msd-search:focus{outline:none;background:var(--br-l)}
@@ -140,6 +152,7 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);display:flex;min
   white-space:nowrap;font-weight:700;box-shadow:0 0 0 1px var(--brd)}
 .fbar{display:none;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:16px}
 .fbar.on{display:flex}
+.fchip.ex{background:#F8E3DC;color:var(--neg)}
 .fchip{display:inline-flex;align-items:center;gap:7px;background:var(--acc-soft);color:var(--br-d);
   border-radius:999px;padding:5px 7px 5px 13px;font-size:12px;font-weight:700}
 .fchip b{font-weight:700}
@@ -999,6 +1012,14 @@ var canalTipo=D.tipo_de_canal.map(function(t){return t==="B2B"?0:1;});
 
 /* ============ filtros ============ */
 var F={mes:[],estado:[],store:[],tipo:[],canal:[],cat:[],marca:[],prov:[]};
+/* FM: cómo se lee lo marcado en cada filtro. "in" = solo eso; "ex" = todo menos eso.
+   Nació porque excluir dos categorías obligaba a marcar las otras catorce. */
+var FM={mes:"in",estado:"in",store:"in",tipo:"in",canal:"in",cat:"in",marca:"in",prov:"in"};
+function pasaF(key,i){
+  var f=F[key]; if(!f.length)return 1;
+  var dentro=f.indexOf(i)>=0;
+  return (FM[key]==="ex"?!dentro:dentro)?1:0;
+}
 var PSEL=[],PARTPOS=-1,DIAS=0;   // periodos visibles, posicion del mes parcial, dias del corte
 var A={}; // agregados
 var okSku=new Uint8Array(NSK), okStore=new Uint8Array(NS), okCanal=new Uint8Array(NC), okPer=new Uint8Array(NP);
@@ -1010,6 +1031,10 @@ function buildMSD(host,label,items,key,colors){
     +'<svg width="10" height="6" viewBox="0 0 10 6" style="flex-shrink:0"><path d="M0 0l5 6 5-6z" fill="var(--mut)"/></svg></button>'
     +'<div class="msd-drop" id="drop-'+key+'"></div></div>';
   var d=el("drop-"+key),html="";
+  html+='<div class="msd-head"><span class="msd-mode" id="mode-'+key+'">'
+    +'<button class="on" onclick="setFM(\''+key+'\',\'in\')" title="Mostrar solo lo marcado">Solo esto</button>'
+    +'<button class="ex" onclick="setFM(\''+key+'\',\'ex\')" title="Mostrar todo menos lo marcado">Todo menos</button>'
+    +'</span><span class="msd-clr" onclick="limpiaF(\''+key+'\')">Limpiar</span></div>';
   if(items.length>12)html+='<input class="msd-search" placeholder="Buscar..." oninput="msdSearch(\''+key+'\',this.value)">';
   html+='<div id="list-'+key+'">';
   items.forEach(function(it,i){
@@ -1032,21 +1057,41 @@ function msdSearch(key,q){
 }
 document.addEventListener("click",function(){document.querySelectorAll(".msd-drop").forEach(function(x){x.classList.remove("open");});});
 
+var FNAMES={mes:"Todos",estado:"Todos",store:"Todas",tipo:"Todos",canal:"Todos",
+            cat:"Todas",marca:"Todas",prov:"Todos"};
+function flbl(key){
+  return {mes:MESLBL,estado:ESTLBL,store:D.stores,tipo:TIPOS,canal:D.canal_lbl,
+          cat:D.cats,marca:D.marcas,prov:D.provs}[key];
+}
 function onF(key){
   F[key]=Array.prototype.map.call(el("drop-"+key).querySelectorAll("input:checked"),function(c){return +c.value;});
-  var names={mes:MESLBL,estado:ESTLBL,store:D.stores,tipo:TIPOS,canal:D.canal_lbl,cat:D.cats,marca:D.marcas,prov:D.provs};
-  var b=el("btn-"+key),n=F[key].length;
-  var all={mes:"Todos",estado:"Todos",store:"Todas",tipo:"Todos",canal:"Todos",cat:"Todas",marca:"Todas",prov:"Todos"};
-  b.querySelector("span").textContent=n===0?all[key]:n===1?names[key][F[key][0]]:n+" seleccionados";
+  var b=el("btn-"+key),n=F[key].length,ex=FM[key]==="ex",nm=flbl(key);
+  var txt=n===0?FNAMES[key]
+    :ex?(n===1?"Sin "+cut(String(nm[F[key][0]]),16):"Sin "+n+" de "+nm.length)
+       :(n===1?nm[F[key][0]]:n+" seleccionados");
+  b.querySelector("span").textContent=txt;
   b.classList.toggle("act",n>0);
+  b.classList.toggle("ex",n>0&&ex);
+  el("drop-"+key).classList.toggle("ex",ex);
+  var m=el("mode-"+key);
+  if(m){m.children[0].classList.toggle("on",!ex);m.children[1].classList.toggle("on",ex);}
   render();
+}
+function setFM(key,mode){FM[key]=mode;onF(key);}
+function limpiaF(key){
+  Array.prototype.forEach.call(el("drop-"+key).querySelectorAll("input:checked"),
+    function(c){c.checked=false;});
+  onF(key);
 }
 function clearF(){
   Object.keys(F).forEach(function(k){
-    F[k]=[];
+    F[k]=[];FM[k]="in";
     el("drop-"+k).querySelectorAll("input:checked").forEach(function(c){c.checked=false;});
-    var all={mes:"Todos",estado:"Todos",store:"Todas",tipo:"Todos",canal:"Todos",cat:"Todas",marca:"Todas",prov:"Todos"};
-    var b=el("btn-"+k);b.querySelector("span").textContent=all[k];b.classList.remove("act");
+    var b=el("btn-"+k);b.querySelector("span").textContent=FNAMES[k];
+    b.classList.remove("act");b.classList.remove("ex");
+    el("drop-"+k).classList.remove("ex");
+    var m=el("mode-"+k);
+    if(m){m.children[0].classList.add("on");m.children[1].classList.remove("on");}
   });
   SKUOPEN=null;SKUNODE=null;OPEN={};render();
 }
@@ -1061,8 +1106,9 @@ function initF(){
   buildMSD("f-prov","Proveedor",D.provs,"prov");
 }
 function sujetoReporte(){
-  var pv=F.prov.map(function(i){return D.provs[i];});
-  var mk=F.marca.map(function(i){return D.marcas[i];});
+  /* un filtro en modo excluir no define un sujeto: "sin Spiga" no es "Spiga" */
+  var pv=FM.prov==="ex"?[]:F.prov.map(function(i){return D.provs[i];});
+  var mk=FM.marca==="ex"?[]:F.marca.map(function(i){return D.marcas[i];});
   if(!pv.length&&!mk.length)return null;
   var nombre=(pv.length?pv.join(" / "):"")+(pv.length&&mk.length?" · ":"")+(mk.length?mk.join(" / "):"");
   var tipo=pv.length&&mk.length?"Proveedor y marca":pv.length?(pv.length>1?"Proveedores":"Proveedor"):(mk.length>1?"Marcas":"Marca");
@@ -2215,9 +2261,11 @@ function fbar(){
            cat:D.cats,marca:D.marcas,prov:D.provs},
       h="",n=0;
   Object.keys(F).forEach(function(k){
+    var ex=FM[k]==="ex";
     F[k].forEach(function(i){
       n++;
-      h+='<span class="fchip"><b>'+esc(names[k])+'</b> '+esc(cut(String(lbl[k][i]),22))
+      h+='<span class="fchip'+(ex?" ex":"")+'"><b>'+esc(names[k])+(ex?" · sin":"")+'</b> '
+        +esc(cut(String(lbl[k][i]),22))
         +'<span onclick="quitaF(\''+k+'\','+i+')" title="Quitar">✕</span></span>';
     });
   });
@@ -2233,25 +2281,23 @@ function fbar(){
 function agg(){
   PSEL=[];DIAS=0;
   for(var i=0;i<NP;i++){
-    okPer[i]=F.mes.length?(F.mes.indexOf(i)>=0?1:0):1;
+    okPer[i]=pasaF("mes",i);
     if(okPer[i]){PSEL.push(i);DIAS+=D.dias_periodo[i];}
   }
   PARTPOS=PSEL.indexOf(PARTIAL_ABS);
   PARTIAL=PARTPOS>=0?PARTIAL_ABS:-1;
-  for(var i=0;i<NS;i++)okStore[i]=F.store.length?0:1;
-  F.store.forEach(function(i){okStore[i]=1;});
+  for(var i=0;i<NS;i++)okStore[i]=pasaF("store",i);
   for(var i=0;i<NC;i++){
-    var ok=F.canal.length?0:1; if(F.canal.indexOf(i)>=0)ok=1;
-    if(ok&&F.tipo.length&&F.tipo.indexOf(canalTipo[i])<0)ok=0;
+    var ok=pasaF("canal",i);
+    if(ok&&!pasaF("tipo",canalTipo[i]))ok=0;
     okCanal[i]=ok;
   }
-  var estOK=F.estado.map(function(x){return ESTCOD[x];});
+  var EST2I=[2,0,1];   /* codigo de estado -> indice en ESTLBL (1=Activa,2=Depurada,0=Sin dato) */
   for(var i=0;i<NSK;i++){
-    var ok=1;
-    if(estOK.length&&estOK.indexOf(ESTADO[i])<0)ok=0;
-    if(ok&&F.cat.length&&F.cat.indexOf(Mc[i])<0)ok=0;
-    if(ok&&F.marca.length&&F.marca.indexOf(Mk[i])<0)ok=0;
-    if(ok&&F.prov.length&&F.prov.indexOf(Mp[i])<0)ok=0;
+    var ok=pasaF("estado",EST2I[ESTADO[i]]);
+    if(ok&&!pasaF("cat",Mc[i]))ok=0;
+    if(ok&&!pasaF("marca",Mk[i]))ok=0;
+    if(ok&&!pasaF("prov",Mp[i]))ok=0;
     okSku[i]=ok;
   }
   var a={
@@ -3988,6 +4034,7 @@ function setTopMet(m){TOPMET=m;el("tp-v").classList.toggle("on",m==="v");
 /* el botón de catálogo mueve el filtro global, para que no haya dos verdades */
 function setMgEst(e){
   var sel={todo:[],act:[0],dep:[1]}[e]||[];
+  FM.estado="in";
   var box=el("drop-estado");
   Array.prototype.forEach.call(box.querySelectorAll("input"),function(c){
     c.checked=sel.indexOf(+c.value)>=0;});
@@ -3995,6 +4042,7 @@ function setMgEst(e){
 }
 function mgEstActual(){
   var f=F.estado;
+  if(FM.estado==="ex"&&f.length)return "otro";
   if(!f.length)return "todo";
   if(f.length===1&&f[0]===0)return "act";
   if(f.length===1&&f[0]===1)return "dep";
