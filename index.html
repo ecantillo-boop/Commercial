@@ -230,6 +230,17 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);display:flex;min
 .nw_{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;
   background:var(--br-l);color:var(--br-d)}
 .cohb{display:inline-flex;gap:5px;flex-wrap:wrap}
+/* ---------- márgenes y top 50 ---------- */
+.tmg td.stk{min-width:300px;max-width:430px}
+.tmg td .nmf{max-width:400px}
+.tmg .mkrow>td{background:var(--sur3);cursor:pointer;font-weight:700}
+.tmg .chrow>td{font-weight:600}
+.rk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;
+  border-radius:6px;background:var(--sur2);color:var(--mut);font-size:11px;font-weight:800;
+  margin-right:9px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.twrn{color:var(--warn)}
+.tneg{color:var(--neg)}
+.tmg td.spk{text-align:center;padding:5px 9px}
 .pnft{font-size:11.5px;color:var(--mut2);font-weight:600;margin:12px 0 2px;line-height:1.5}
 .dot2{width:8px;height:8px;border-radius:3px;display:inline-block;margin-right:7px;flex-shrink:0}
 .tpn th.stk,.tpn td.stk{min-width:120px;max-width:360px}
@@ -420,6 +431,7 @@ canvas{max-width:100%}
     <div class="ni" id="n-ppt" onclick="goV('ppt')"><svg viewBox="0 0 24 24"><path d="M3 3h18v4H3zm2 6h14v12H5zm3 3h8v2H8zm0 4h8v2H8z"/></svg><span>Presupuesto</span></div>
     <div class="ni" id="n-prv" onclick="goV('prv')"><svg viewBox="0 0 24 24"><path d="M21 7l-9-5-9 5v10l9 5 9-5V7zm-9 13l-7-3.9V8.9L12 12l7-3.1v7.2L12 20z"/></svg><span>Proveedor</span></div>
     <div class="ni" id="n-pn" onclick="goV('pn')"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 5.2 5.6.5-4.2 3.7 1.2 5.5L12 14l-4.8 2.9 1.2-5.5L4.2 7.7l5.6-.5z"/><path d="M19 15v6M16 18h6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>Productos nuevos</span></div>
+    <div class="ni" id="n-mg" onclick="goV('mg')"><svg viewBox="0 0 24 24"><path d="M3 20h18M7 20V9m5 11V4m5 16v-7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>Márgenes</span></div>
   </nav>
   <div class="tbr">
     <span class="corte" id="upd"></span>
@@ -463,7 +475,14 @@ canvas{max-width:100%}
     <div class="g5" id="k-res"></div>
     <div class="r2">
       <div class="cd">
-        <div class="ch"><span class="ct_">Venta neta por mes</span><span class="cbg" id="bg-line"></span></div>
+        <div class="ch"><span class="ct_">Venta neta por mes</span>
+          <div style="display:flex;align-items:center;gap:9px">
+            <span class="seg" id="segPar" style="display:none">
+              <button class="sgb on" id="tr-c" onclick="setTrend(0)">Meses completos</button>
+              <button class="sgb" id="tr-p" onclick="setTrend(1)">Con el parcial</button>
+            </span>
+            <span class="cbg" id="bg-line"></span>
+          </div></div>
         <div class="lg">
           <div class="lgi"><span class="lgd" style="background:#EC6412"></span>2026</div>
           <div class="lgi"><span class="lgd" style="background:#C2BFE1"></span>2025</div>
@@ -734,6 +753,59 @@ canvas{max-width:100%}
           <tbody id="tbPrv"></tbody></table></div>
       </div>
       <div id="fichaPrv"></div>
+    </div>
+  </section>
+  <!-- ================= MARGENES Y TOP 50 ================= -->
+  <section class="vw" id="v-mg">
+    <div class="hd">
+      <div><h1>Dónde está la <em>utilidad</em><span class="pill" id="p-mg"></span></h1>
+        <p>Margen por proveedor, marca y referencia · y las 50 que más venden</p></div>
+      <div class="dp" id="dp-mg"></div>
+    </div>
+    <div class="ch" style="margin-bottom:16px">
+      <span class="seg">
+        <button class="sgb on" id="mg-s-mg" onclick="setMgSec('mg')">Márgenes</button>
+        <button class="sgb" id="mg-s-top" onclick="setMgSec('top')">Top 50</button>
+      </span>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span class="ct_" style="margin-right:3px">Catálogo</span>
+        <button class="tbtn" id="mg-e-todo" onclick="setMgEst('todo')">Todo</button>
+        <button class="tbtn" id="mg-e-act" onclick="setMgEst('act')">Activas para compra</button>
+        <button class="tbtn" id="mg-e-dep" onclick="setMgEst('dep')">Ya depuradas</button>
+      </div>
+    </div>
+
+    <div id="sec-mg">
+      <div class="g4" id="k-mg"></div>
+      <div class="cd">
+        <div class="ch">
+          <span class="ct_">Proveedor › Marca › Referencia</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <input class="inp" id="qMg" placeholder="Buscar proveedor, marca o referencia..." oninput="bMg()" style="width:270px">
+            <button class="tbtn" onclick="collapseMg()">Colapsar</button>
+            <button class="tbtn" onclick="exportMg()">CSV</button>
+          </div>
+        </div>
+        <div class="pnft" id="ntMg"></div>
+        <div class="tw" id="twMg"></div>
+        <div id="capMsgMg" style="font-size:12px;color:var(--mut2);margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div id="sec-top" style="display:none">
+      <div class="g4" id="k-top"></div>
+      <div class="cd">
+        <div class="ch">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="ct_" style="margin-right:3px">Las 50 que más</span>
+            <button class="tbtn on" id="tp-v" onclick="setTopMet('v')">venden en plata</button>
+            <button class="tbtn" id="tp-q" onclick="setTopMet('q')">salen en unidades</button>
+          </div>
+          <button class="tbtn" onclick="exportTop()">CSV</button>
+        </div>
+        <div class="pnft" id="ntTop"></div>
+        <div class="tw" id="twTop"></div>
+      </div>
     </div>
   </section>
   <!-- ================= PRODUCTOS NUEVOS ================= -->
@@ -2281,6 +2353,11 @@ function axX(){return{border:{display:false},grid:{display:false},
 
 /* ============ vistas ============ */
 var CV="res",PARTIAL=PARTIAL_ABS;
+/* TRPAR: si el mes parcial entra en las líneas de tendencia. Apagado por defecto
+   porque 6 días al lado de meses de 30 aplastan la escala, pero es decisión del
+   que mira: el botón está en la tarjeta. */
+var TRPAR=0;
+function setTrend(v){TRPAR=v;el("tr-c").classList.toggle("on",!v);el("tr-p").classList.toggle("on",!!v);bRes();}
 function goV(v){
   document.querySelectorAll(".vw").forEach(function(e){e.classList.remove("on");});
   if(v==="exp"){
@@ -2298,12 +2375,13 @@ function render(){
   var rng=PSEL.length?(PSEL.length===1?perLbl(D.periods[PSEL[0]])
         :perLbl(D.periods[PSEL[0]])+" – "+perLbl(D.periods[PSEL[PSEL.length-1]])):"—";
   if(PSEL.length<NP)rng+=" · "+fmtN(DIAS)+" días";
-  ["res","exp","prv","ppt","pn"].forEach(function(v){var e=el("dp-"+v);if(e)e.textContent=rng;});
+  ["res","exp","prv","ppt","pn","mg"].forEach(function(v){var e=el("dp-"+v);if(e)e.textContent=rng;});
   if(CV==="pn")el("dp-pn").textContent=pnLbl(PNT0)+" – "+pnLbl(PNT1);
   if(CV==="res")bRes();
   else if(CV==="exp")bExp();
   else if(CV==="prv")bPrv();
   else if(CV==="pn")bPN();
+  else if(CV==="mg")bMg();
   else if(CV==="ppt"){renderDimBarPpt();bPpt();}
   else bExp();
 }
@@ -2340,7 +2418,8 @@ function bRes(){
      aplastan la escala y el año entero se ve plano. Su cifra y su crecimiento van
      en la insignia de la tarjeta, y el mes sigue entero en las tablas, en los KPIs
      y en la vista contra el año pasado, donde ambos años traen el mismo corte. */
-  var PTREND=PARTPOS>=0?PSEL.slice(0,PARTPOS):PSEL;
+  var PTREND=(PARTPOS>=0&&!TRPAR)?PSEL.slice(0,PARTPOS):PSEL;
+  el("segPar").style.display=PARTPOS>=0?"":"none";
   if(PARTPOS>=0){
     var dv=A.pv[PARTIAL],dv5=A.pv5[PARTIAL];
     var gd=dv5>0?(dv/dv5-1)*100:null;
@@ -2355,7 +2434,7 @@ function bRes(){
   var labels=PTREND.map(function(p){return perLbl(D.periods[p]);}),vs=[],v5=[];
   PTREND.forEach(function(p){vs.push(A.pv[p]);v5.push(A.pv5[p]);});
   kill("cLine");
-  var dash=function(){return undefined;};
+  var dash=function(ctx){return (TRPAR&&PARTPOS>=0&&ctx.p1DataIndex>=PARTPOS)?[6,4]:undefined;};
   CH.cLine=new Chart(el("cLine"),{type:"line",data:{labels:labels,datasets:[
     {label:String(YCUR),data:vs,borderColor:"#EC6412",backgroundColor:"rgba(236,100,18,.10)",
      fill:true,tension:.42,borderWidth:3,pointRadius:0,pointHoverRadius:4,
@@ -2398,11 +2477,12 @@ function bRes(){
 
   // pérdida por mes, con los mismos filtros
   aggPerd();
-  var lbP=PTREND.map(function(p){return MES[D.meses[p]];}),dP=[],rP=[];
-  PTREND.forEach(function(p){dP.push(WA.pm[p]);rP.push(A.pv[p]>0?+(WA.pm[p]/A.pv[p]*100).toFixed(2):null);});
+  var PPRD=PARTPOS>=0?PSEL.slice(0,PARTPOS):PSEL;   /* el archivo de pérdida no llega al mes parcial */
+  var lbP=PPRD.map(function(p){return MES[D.meses[p]];}),dP=[],rP=[];
+  PPRD.forEach(function(p){dP.push(WA.pm[p]);rP.push(A.pv[p]>0?+(WA.pm[p]/A.pv[p]*100).toFixed(2):null);});
   el("bg-prdres").textContent=(A.tv>0?(WA.tot/A.tv*100).toFixed(2):"0")+"% de la venta";
   rP=[];
-  PTREND.forEach(function(pp){rP.push(A.pv[pp]>0?+(WA.pm[pp]/A.pv[pp]*100).toFixed(2):null);});
+  PPRD.forEach(function(pp){rP.push(A.pv[pp]>0?+(WA.pm[pp]/A.pv[pp]*100).toFixed(2):null);});
   el("lgPrdRes").innerHTML='<div class="lgi"><span class="lgd" style="background:#B5431A"></span>Pérdida al costo</div>'
     +'<div class="lgi"><span class="lgd" style="background:#A89C8C"></span>% sobre venta</div>';
   kill("cPrdRes");
@@ -3886,6 +3966,278 @@ function prvDesdeFicha(i,tipo){
   setTimeout(function(){ exportPresentacion(); },400);
 }
 
+
+/* ===================== MÁRGENES Y TOP 50 =====================
+   Dos apartados sobre los mismos agregados por referencia que ya calcula agg():
+   el árbol proveedor › marca › referencia con el margen a cada nivel, y el
+   ranking de las 50 que más mueven. Los dos respetan todos los filtros del
+   panel. El selector de catálogo de aquí arriba maneja el filtro global de
+   Estado, así que lo que se marque acá se ve también en los chips de arriba. */
+var MGSEC="mg",MGOPEN={},TOPMET="v",TOPN=50,MGLIM=120,MGCUR=null,TOPCUR=null;
+
+function setMgSec(s){
+  MGSEC=s;
+  el("mg-s-mg").classList.toggle("on",s==="mg");
+  el("mg-s-top").classList.toggle("on",s==="top");
+  el("sec-mg").style.display=s==="mg"?"":"none";
+  el("sec-top").style.display=s==="top"?"":"none";
+  bMg();
+}
+function setTopMet(m){TOPMET=m;el("tp-v").classList.toggle("on",m==="v");
+  el("tp-q").classList.toggle("on",m==="q");bMg();}
+/* el botón de catálogo mueve el filtro global, para que no haya dos verdades */
+function setMgEst(e){
+  var sel={todo:[],act:[0],dep:[1]}[e]||[];
+  var box=el("drop-estado");
+  Array.prototype.forEach.call(box.querySelectorAll("input"),function(c){
+    c.checked=sel.indexOf(+c.value)>=0;});
+  onF("estado");
+}
+function mgEstActual(){
+  var f=F.estado;
+  if(!f.length)return "todo";
+  if(f.length===1&&f[0]===0)return "act";
+  if(f.length===1&&f[0]===1)return "dep";
+  return "otro";
+}
+function collapseMg(){MGOPEN={};bMg();}
+function mgTog(id){if(MGOPEN[id])delete MGOPEN[id];else MGOPEN[id]=1;bMg();}
+function mgMore(){MGLIM+=120;bMg();}
+
+function mgPP(d){
+  if(d===null||d===undefined)return '<span class="dlt dz_">·</span>';
+  return '<span class="dlt '+(d>=0?"du_":"dd_")+'">'+(d>=0?"+":"−")+Math.abs(d).toFixed(1)+' pp</span>';
+}
+function mgCell(v,c){
+  if(v<=0)return '<td class="r tm">–</td>';
+  var m=mgOf(v,c)*100;
+  return '<td class="r"><span class="mv '+(m<0?"tneg":m<15?"twrn":"tacc")+'">'+m.toFixed(1)+'%</span></td>';
+}
+
+function mgCompute(){
+  var q=(el("qMg").value||"").toLowerCase().trim();
+  aggPerd();
+  var provs={},k,tv=0,tc=0,tv5=0,tc5=0,tp=0,rojoV=0,rojoN=0,bajoV=0;
+  for(k=0;k<NSK;k++){
+    if(!okSku[k])continue;
+    var v=A.kv[k],c=A.kc[k],v5=A.kv5[k],c5=A.kc5[k],p=WA.pk[k];
+    if(v<=0&&v5<=0&&p<=0)continue;
+    if(q){
+      var s=(Mn[k]+" "+D.skus[k]+" "+D.marcas[Mk[k]]+" "+D.provs[Mp[k]]+" "+D.cats[Mc[k]]).toLowerCase();
+      if(s.indexOf(q)<0)continue;
+    }
+    var pi=Mp[k],mi=Mk[k];
+    var P=provs[pi];
+    if(!P)P=provs[pi]={id:"p"+pi,lbl:D.provs[pi],v:0,c:0,v5:0,c5:0,p:0,q:0,n:0,km:{},kids:[]};
+    var M=P.km[mi];
+    if(!M)M=P.km[mi]={id:"p"+pi+"m"+mi,lbl:D.marcas[mi],v:0,c:0,v5:0,c5:0,p:0,q:0,n:0,kids:[]};
+    var R={id:"k"+k,k:k,lbl:Mn[k],sku:D.skus[k],v:v,c:c,v5:v5,c5:c5,p:p,q:A.kq[k],n:1,kids:[]};
+    M.kids.push(R);
+    [P,M].forEach(function(o){o.v+=v;o.c+=c;o.v5+=v5;o.c5+=c5;o.p+=p;o.q+=A.kq[k];o.n++;});
+    tv+=v;tc+=c;tv5+=v5;tc5+=c5;tp+=p;
+    if(v>0&&c>v){rojoV+=v;rojoN++;}
+    else if(v>0&&mgOf(v,c)*100<15)bajoV+=v;
+  }
+  var list=[];
+  Object.keys(provs).forEach(function(pi){
+    var P=provs[pi];
+    Object.keys(P.km).forEach(function(mi){P.kids.push(P.km[mi]);});
+    P.km=null;list.push(P);
+  });
+  MGCUR={list:list,tv:tv,tc:tc,tv5:tv5,tc5:tc5,tp:tp,
+         rojoV:rojoV,rojoN:rojoN,bajoV:bajoV};
+}
+
+function bMgSec(){
+  mgCompute();
+  SORTFN.mg=bMg;
+  var C=MGCUR;
+  sortTree("mg",C.list,function(c){
+    if(c==="nm")return function(n){return n.lbl;};
+    if(c==="mg")return function(n){return n.v>0?mgOf(n.v,n.c)*100:null;};
+    if(c==="mg5")return function(n){return n.v5>0?mgOf(n.v5,n.c5)*100:null;};
+    if(c==="dd")return function(n){return (n.v>0&&n.v5>0)?(mgOf(n.v,n.c)-mgOf(n.v5,n.c5))*100:null;};
+    if(c==="ut")return function(n){return n.v-n.c;};
+    if(c==="cs")return function(n){return n.c;};
+    if(c==="pe")return function(n){return n.p;};
+    if(c==="mn")return function(n){return mgNeto(n.v,n.c,n.p);};
+    return function(n){return n.v;};
+  },"v");
+
+  var mg=C.tv>0?mgOf(C.tv,C.tc)*100:0, mg5=C.tv5>0?mgOf(C.tv5,C.tc5)*100:null;
+  var mn=mgNeto(C.tv,C.tc,C.tp);
+  el("p-mg").textContent=fmtN(C.list.length)+" proveedores";
+  el("k-mg").innerHTML=
+     kpi("c1",IC.pct,"Margen",mg.toFixed(2)+"%",
+       mg5===null?"":YPREV+": "+mg5.toFixed(2)+"% · "+((mg-mg5)>=0?"+":"−")+Math.abs(mg-mg5).toFixed(2)+" pp")
+    +kpi("c2",IC.money,"Utilidad",fmt(C.tv-C.tc),"sobre "+fmt(C.tv)+" de venta")
+    +kpi("c3",IC.box,"Margen neto",mn===null?"—":mn.toFixed(2)+"%","después de "+fmt(C.tp)+" de pérdida")
+    +kpi(C.rojoN?"c5":"c4",IC.warn,"Venta en rojo",fmt(C.rojoV),
+       C.rojoN?fmtN(C.rojoN)+" referencias con costo por encima de la venta":"ninguna referencia por debajo del costo");
+
+  el("ntMg").innerHTML='Margen sobre costo de mercancía. Las referencias en <b>rojo</b> venden por debajo del costo '
+    +'y las que están en <b>ámbar</b> no llegan al 15%. El <b>margen neto</b> descuenta además la pérdida. '
+    +'Catálogo: '+({todo:"todo",act:"solo activas para compra",dep:"solo ya depuradas"}[mgEstActual()]||"selección propia desde el panel")+'. '
+    +'La columna Δ compara el margen de '+YCUR+' contra el mismo corte de '+YPREV+'.';
+
+  var h='<table class="tb tcat tmg"><thead><tr>'
+    +thS("mg","nm","Proveedor › Marca › Referencia","stk")
+    +thS("mg","v","Venta","r")+thS("mg","cs","Costo","r")+thS("mg","ut","Utilidad","r")
+    +thS("mg","mg","Margen","r")+thS("mg","mg5","Margen "+YPREV,"r")+thS("mg","dd","Δ","r")
+    +thS("mg","pe","Pérdida","r")+thS("mg","mn","Margen neto","r")
+    +'<th class="r">Part.</th></tr></thead><tbody>';
+
+  function celdas(n){
+    var d=(n.v>0&&n.v5>0)?(mgOf(n.v,n.c)-mgOf(n.v5,n.c5))*100:null;
+    var nt=mgNeto(n.v,n.c,n.p);
+    return '<td class="r"><span class="mv">'+fmt(n.v)+'</span></td>'
+      +'<td class="r tm">'+fmt(n.c)+'</td>'
+      +'<td class="r">'+fmt(n.v-n.c)+'</td>'
+      +mgCell(n.v,n.c)
+      +'<td class="r tm">'+(n.v5>0?(mgOf(n.v5,n.c5)*100).toFixed(1)+"%":"–")+'</td>'
+      +'<td class="r">'+mgPP(d)+'</td>'
+      +'<td class="r tm">'+(n.p>0?fmt(n.p):"–")+'</td>'
+      +'<td class="r">'+(nt===null?'<span class="tm">–</span>'
+        :'<span class="mv '+(nt<0?"tneg":nt<15?"twrn":"")+'">'+nt.toFixed(1)+'%</span>')+'</td>'
+      +'<td class="r tm">'+(C.tv>0?(n.v/C.tv*100).toFixed(1)+"%":"–")+'</td></tr>';
+  }
+  var rows=[],lim=Math.min(C.list.length,MGLIM);
+  for(var i=0;i<lim;i++){
+    var P=C.list[i],oP=!!MGOPEN[P.id];
+    rows.push('<tr class="mkrow" onclick="mgTog(\''+P.id+'\')"><td class="stk"><span>'
+      +'<i class="chev">'+(oP?"▾":"▸")+'</i><span class="nmf" title="'+esc(P.lbl)+'">'+esc(P.lbl)
+      +' <span class="sku">'+P.kids.length+' marca'+(P.kids.length===1?"":"s")+'</span></span></span></td>'
+      +celdas(P));
+    if(!oP)continue;
+    P.kids.forEach(function(M){
+      var oM=!!MGOPEN[M.id];
+      rows.push('<tr class="chrow" onclick="mgTog(\''+M.id+'\')"><td class="stk"><span>'
+        +'<i class="chev" style="margin-left:15px">'+(oM?"▾":"▸")+'</i>'
+        +'<span class="nmf" title="'+esc(M.lbl)+'">'+esc(M.lbl)
+        +' <span class="sku">'+M.kids.length+' ref'+(M.kids.length===1?"":"s")+'</span></span></span></td>'
+        +celdas(M));
+      if(!oM)return;
+      M.kids.forEach(function(R){
+        rows.push('<tr class="chrow"><td class="stk"><span><i class="chev sp" style="margin-left:30px"></i>'
+          +'<span class="nmf" title="'+esc(R.lbl)+'"><span class="sku">'+esc(R.sku)+'</span> '
+          +esc(cut(R.lbl,52))+mkSku(R.k)+'</span></span></td>'+celdas(R));
+      });
+    });
+  }
+  el("twMg").innerHTML=rows.length?h+rows.join("")+'</tbody></table>'
+    :'<div class="empty">Sin resultados con estos filtros</div>';
+  el("capMsgMg").innerHTML=C.list.length>lim
+    ? 'Mostrando '+fmtN(lim)+' de '+fmtN(C.list.length)+' proveedores. '
+      +'<a href="javascript:mgMore()" style="color:var(--br);font-weight:700">Ver 120 más</a>' : "";
+}
+
+function bTopSec(){
+  aggPerd();
+  var arr=[],k,tvAll=0,tqAll=0;
+  for(k=0;k<NSK;k++){
+    if(!okSku[k])continue;
+    var v=A.kv[k],qq=A.kq[k];
+    tvAll+=v;tqAll+=qq;
+    if(v<=0&&qq<=0)continue;
+    arr.push({k:k,v:v,c:A.kc[k],q:qq,v5:A.kv5[k],c5:A.kc5[k],q5:A.kq5[k],p:WA.pk[k]});
+  }
+  arr.sort(function(a,b){return TOPMET==="q"?b.q-a.q:b.v-a.v;});
+  var top=arr.slice(0,TOPN);
+  var sv=0,sc=0,sq=0,dep=0,sv5=0;
+  top.forEach(function(r){sv+=r.v;sc+=r.c;sq+=r.q;sv5+=r.v5;if(ESTADO[r.k]!==1)dep++;});
+  var resto=tvAll-sv, mgTop=sv>0?mgOf(sv,sc)*100:0;
+  var mgRes=resto>0?mgOf(resto,A.tc-sc)*100:null;
+  TOPCUR={top:top,sv:sv,sc:sc,sq:sq,tvAll:tvAll,tqAll:tqAll,dep:dep,sv5:sv5};
+
+  el("k-top").innerHTML=
+     kpi("c1",IC.star,"Concentración",(tvAll>0?(sv/tvAll*100).toFixed(1):"0")+"%",
+       "de la venta en 50 de "+fmtN(arr.length)+" referencias")
+    +kpi("c2",IC.money,TOPMET==="q"?"Unidades del top":"Venta del top",
+       TOPMET==="q"?fmtN(Math.round(sq)):fmt(sv),
+       TOPMET==="q"?fmt(sv)+" de venta":fmtN(Math.round(sq))+" uds")
+    +kpi("c3",IC.pct,"Margen del top",mgTop.toFixed(2)+"%",
+       mgRes===null?"":"el resto del catálogo: "+mgRes.toFixed(2)+"%")
+    +kpi(dep?"c5":"c4",IC.warn,"Fuera del surtido",fmtN(dep),
+       dep?"de las 50 ya están depuradas o sin dato":"las 50 siguen activas para compra");
+
+  el("ntTop").innerHTML='Las 50 referencias que más '+(TOPMET==="q"?"unidades sacan":"venden")
+    +' con los filtros puestos. <b>% acum.</b> es el acumulado sobre la venta total filtrada: sirve para ver '
+    +'en cuántas referencias se concentra el negocio. El <span class="dep">*</span> marca las que ya salieron del surtido.'
+    +(TOPMET==="q"?' <br><b>Ojo con las unidades:</b> lo que se vende por peso cuenta por gramo, así que '
+      +'Frutas y Verduras copa el ranking con cifras que no se comparan contra un empaque. '
+      +'Para ver qué referencias mueven de verdad, usa <b>venden en plata</b>.':'');
+
+  var h='<table class="tb tcat tmg"><thead><tr>'
+    +'<th class="stk">#  Referencia</th><th>Marca</th><th>Proveedor</th>'
+    +'<th class="r">Venta</th><th class="r">Unidades</th><th class="r">Margen</th>'
+    +'<th class="r">vs '+YPREV+'</th><th class="r">% venta</th><th class="r">% acum.</th>'
+    +'<th class="c">Tendencia</th></tr></thead><tbody>',ac=0;
+  top.forEach(function(r,i){
+    ac+=r.v;
+    var g=r.v5>0?(r.v/r.v5-1)*100:null;
+    var ser=[];for(var p=0;p<PSEL.length;p++)ser.push(A.kpv[r.k*NP+PSEL[p]]);
+    var m=r.v>0?mgOf(r.v,r.c)*100:null;
+    h+='<tr><td class="stk"><span><span class="rk">'+(i+1)+'</span>'
+      +'<span class="nmf" title="'+esc(Mn[r.k])+'"><span class="sku">'+esc(D.skus[r.k])+'</span> '
+      +esc(cut(Mn[r.k],48))+mkSku(r.k)+'</span></span></td>'
+      +'<td><span class="nmf" title="'+esc(D.marcas[Mk[r.k]])+'">'+esc(cut(D.marcas[Mk[r.k]],18))+'</span></td>'
+      +'<td><span class="nmf" title="'+esc(D.provs[Mp[r.k]])+'">'+esc(cut(D.provs[Mp[r.k]],22))+'</span></td>'
+      +'<td class="r"><span class="mv">'+fmt(r.v)+'</span></td>'
+      +'<td class="r tm">'+fmtN(Math.round(r.q))+'</td>'
+      +(m===null?'<td class="r tm">–</td>'
+        :'<td class="r"><span class="mv '+(m<0?"tneg":m<15?"twrn":"")+'">'+m.toFixed(1)+'%</span></td>')
+      +'<td class="r">'+(g===null?'<span class="dlt du_">nueva</span>'
+        :'<span class="dlt '+(g>=0?"du_":"dd_")+'">'+(g>=0?"+":"−")+Math.abs(g).toFixed(0)+'%</span>')+'</td>'
+      +'<td class="r tm">'+(tvAll>0?(r.v/tvAll*100).toFixed(2)+"%":"–")+'</td>'
+      +'<td class="r"><span class="mv tacc">'+(tvAll>0?(ac/tvAll*100).toFixed(1)+"%":"–")+'</span></td>'
+      +'<td class="spk">'+pnSpark(ser,true)+'</td></tr>';
+  });
+  el("twTop").innerHTML=top.length?h+'</tbody></table>':'<div class="empty">Sin referencias con estos filtros</div>';
+}
+
+function bMg(){
+  ["todo","act","dep"].forEach(function(e){el("mg-e-"+e).classList.toggle("on",mgEstActual()===e);});
+  if(MGSEC==="mg")bMgSec();else bTopSec();
+}
+
+function exportMg(){
+  if(!MGCUR)return;
+  var o=["Nivel;Nombre;Referencia;Venta;Costo;Utilidad;Margen %;Margen "+YPREV+" %;Delta pp;Perdida;Margen neto %"];
+  function fila(n,lv,sku){
+    var d=(n.v>0&&n.v5>0)?(mgOf(n.v,n.c)-mgOf(n.v5,n.c5))*100:"";
+    var nt=mgNeto(n.v,n.c,n.p);
+    return [lv,'"'+String(n.lbl).replace(/"/g,"")+'"',sku||"",Math.round(n.v),Math.round(n.c),
+      Math.round(n.v-n.c),n.v>0?(mgOf(n.v,n.c)*100).toFixed(2):"",
+      n.v5>0?(mgOf(n.v5,n.c5)*100).toFixed(2):"",d===""?"":d.toFixed(2),
+      Math.round(n.p),nt===null?"":nt.toFixed(2)].join(";");
+  }
+  MGCUR.list.forEach(function(P){
+    o.push(fila(P,"Proveedor"));
+    P.kids.forEach(function(M){
+      o.push(fila(M,"Marca"));
+      M.kids.forEach(function(R){o.push(fila(R,"Referencia",R.sku));});
+    });
+  });
+  bajarCSV("fithub_margenes.csv",o.join("\r\n"));
+}
+function exportTop(){
+  if(!TOPCUR)return;
+  var o=["#;Referencia;Nombre;Marca;Proveedor;Categoria;Estado;Venta;Unidades;Margen %;Var vs "+YPREV+" %;% venta;% acum"],ac=0;
+  TOPCUR.top.forEach(function(r,i){
+    ac+=r.v;
+    var g=r.v5>0?((r.v/r.v5-1)*100).toFixed(1):"";
+    o.push([i+1,D.skus[r.k],'"'+String(Mn[r.k]).replace(/"/g,"")+'"',D.marcas[Mk[r.k]],
+      '"'+String(D.provs[Mp[r.k]]).replace(/"/g,"")+'"',D.cats[Mc[r.k]],ESTLBL[[1,2,0].indexOf(ESTADO[r.k])]||"",
+      Math.round(r.v),Math.round(r.q),r.v>0?(mgOf(r.v,r.c)*100).toFixed(2):"",g,
+      (r.v/TOPCUR.tvAll*100).toFixed(3),(ac/TOPCUR.tvAll*100).toFixed(2)].join(";"));
+  });
+  bajarCSV("fithub_top50.csv",o.join("\r\n"));
+}
+function bajarCSV(nombre,txt){
+  var blob=new Blob(["﻿"+txt],{type:"text/csv;charset=utf-8;"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nombre;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
 
 /* ===================== PRODUCTOS NUEVOS =====================
    D.pn trae la lista de lanzamientos: pares [referencia, mes de lanzamiento],
