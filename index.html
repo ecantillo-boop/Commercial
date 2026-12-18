@@ -2581,7 +2581,11 @@ function bRes(){
   var PPRD=PARTPOS>=0?PSEL.slice(0,PARTPOS):PSEL;   /* el archivo de pérdida no llega al mes parcial */
   var lbP=PPRD.map(function(p){return MES[D.meses[p]];}),dP=[],rP=[];
   PPRD.forEach(function(p){dP.push(WA.pm[p]);rP.push(A.pv[p]>0?+(WA.pm[p]/A.pv[p]*100).toFixed(2):null);});
-  el("bg-prdres").textContent=(A.tv>0?(WA.tot/A.tv*100).toFixed(2):"0")+"% de la venta";
+  el("bg-prdres").textContent=!perdAplica()?"sin separar por canal"
+    :(A.tv>0?(WA.tot/A.tv*100).toFixed(2):"0")+"% de la venta";
+  el("bg-prdres").title=!perdAplica()
+    ?"El archivo de pérdida no trae canal, así que con un canal filtrado el % sobre venta saldría inflado."
+    :"";
   rP=[];
   PPRD.forEach(function(pp){rP.push(A.pv[pp]>0?+(WA.pm[pp]/A.pv[pp]*100).toFixed(2):null);});
   el("lgPrdRes").innerHTML='<div class="lgi"><span class="lgd" style="background:#B5431A"></span>Pérdida al costo</div>'
@@ -3732,6 +3736,10 @@ function aggPerd(){
   }
   WA=a;
 }
+/* El archivo de pérdida trae mes, tienda, sku y motivo, pero NO canal. Así que
+   cuando hay filtro de canal la pérdida sigue completa mientras la venta se reduce,
+   y cualquier "% sobre venta" sale inflado. En ese caso no se muestra. */
+function perdAplica(){return !F.canal.length;}
 /* margen neto: lo que queda después de restar costo de mercancía y pérdida */
 function mgNeto(v,c,p){return v>0?((v-c-p)/v)*100:null;}
 function wFiltro(k){
@@ -4056,7 +4064,7 @@ var MXCUR=null;
 function bMX(){
   aggPerd();
   var R=mxDat();MXCUR=R;
-  var hayPerd=R.t.pe>0;
+  var hayPerd=R.t.pe>0&&perdAplica();
 
   el("mxMesr").innerHTML=D.periods.map(function(_,p){
     var on=!F.mes.length||(FM.mes==="ex"?F.mes.indexOf(p)<0:F.mes.indexOf(p)>=0);
@@ -4077,7 +4085,10 @@ function bMX(){
     +'Sin variación anual · por qué</span>');
   chp.push('<span class="chp" title="Categoría, marca, proveedor, tienda, canal y estado del panel '
     +'de filtros aplican a toda la tabla."><i>▣</i> Los filtros del panel aplican aquí</span>');
-  if(!hayPerd)chp.push('<span class="chp" title="El archivo de pérdida no cubre todos los meses '
+  if(!perdAplica())chp.push('<span class="chp" title="El archivo de pérdida no distingue canal, '
+    +'así que con un canal filtrado la pérdida quedaría completa contra una venta recortada. '
+    +'Por eso esas dos filas no se muestran."><i>!</i> Sin pérdida · no se puede separar por canal</span>');
+  else if(!hayPerd)chp.push('<span class="chp" title="El archivo de pérdida no cubre todos los meses '
     +'del corte, así que esa fila queda corta."><i>!</i> Pérdida incompleta</span>');
   el("ntMX").innerHTML=chp.join("");
 
@@ -4108,7 +4119,8 @@ function bMX(){
     +fila("Unidades "+YPREV,function(m){return '<span class="tm">'+fmtN(Math.round(m.q5))+'</span>';},1)
     +fila("Precio promedio",function(m){return m.pr===null?"–":'<span class="tm">$'+fmtN(Math.round(m.pr))+'</span>';},1);
   if(hayPerd)h+=fila("Pérdida",function(m){return m.pe>0?fmt(m.pe):'<span class="tm">—</span>';})
-    +fila("% sobre venta",function(m){return m.pe>0?'<span class="tm">'+m.pp.toFixed(2)+'%</span>'
+    /* pp queda en null cuando el mes no tuvo venta pero sí pérdida: ahí va raya, no un número */
+    +fila("% sobre venta",function(m){return (m.pe>0&&m.pp!==null)?'<span class="tm">'+m.pp.toFixed(2)+'%</span>'
       :'<span class="tm">—</span>';},1);
   el("twMX").innerHTML=h+'</tbody></table>';
 }
